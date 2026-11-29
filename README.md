@@ -4,8 +4,8 @@
 Ele dorme quando você não está usando, se concentra quando o agente trabalha, pula e chama quando precisa de você,
 e comemora quando a tarefa termina. Enquanto dorme, a tela vira um relógio com clima e o resumo do seu dia.
 
-E a mesma placa serve para outras ideias: o pet é só um dos **apps**. Troque de app com um toque e a tela vira um
-monitor de serviços, um contador com botões ou o que você programar em poucas linhas de Python.
+E a mesma placa serve para outras ideias: o pet é só um dos **apps**. Troque de app com um toque e a tela vira o
+**Bit Radar**, com os aviões sobre a sua cidade, ou o que você programar em poucas linhas de Python.
 
 ![Os 8 pets](docs/img/pets_linha.png)
 
@@ -29,14 +29,20 @@ monitor de serviços, um contador com botões ou o que você programar em poucas
   ativo dos últimos 7 dias.
 - **LED traseiro** ilumina a parede conforme o humor (âmbar trabalhando, vermelho piscando quando precisa de você,
   verde ao terminar) e **modo noite** por horário.
-- **Apps**: toque no título da barra para trocar entre o pet, o **Monitor** de serviços e o **Contador**. O mesmo
-  menu tem o botão **Reiniciar**.
+- **Apps**: toque no título da barra para trocar entre o pet e o **Bit Radar**. O mesmo menu tem o botão
+  **Reiniciar**. Há ainda dois apps de exemplo fora do menu, **Monitor** de serviços e **Contador**, que voltam com
+  uma linha no `backend/apps.json`.
+- **Bit Radar**: os aviões perto da sua cidade (raio de 25, 50, 100 ou 200 km, escolhido na placa), com dados abertos do [adsb.lol](https://adsb.lol)
+  (grátis e sem cadastro). Na **lista** aparecem os 6 mais perto, com voo, altitude, distância e direção; tocar numa
+  linha abre os detalhes (modelo, velocidade, rumo, matrícula). No **mapa** a cidade fica no centro, com anéis de
+  distância, e cada avião é um ponto com uma seta no rumo. O botão **Cidade** troca o centro por outra cidade da
+  sua lista. Avião baixo e perto faz o LED piscar azul.
 - **Privacidade**: tudo roda na sua rede. Do PC só sai para a placa o nome do evento, da ferramenta, do arquivo e a
   1ª linha do comando; nunca o prompt nem o conteúdo dos arquivos.
 
-| Seletor de pets | Menu de apps | Monitor | Contador |
-|---|---|---|---|
-| ![seletor](docs/img/seletor.png) | ![menu](docs/img/menu_apps.png) | ![monitor](docs/img/app_monitor.png) | ![contador](docs/img/app_contador.png) |
+| Seletor de pets |
+|---|
+| ![seletor](docs/img/seletor.png) |
 
 | Relógio (pet dormindo) | Hoje com o Claude | Últimos 7 dias |
 |---|---|---|
@@ -184,8 +190,11 @@ gere o personagem, uma folha com *normal, piscando, dormindo* (`pets/<nome>_base
 trabalhando* (`pets/<nome>_alerta.webp`). Para conferir antes:
 `backend\.venv\Scripts\python tools\pet_convert.py <nome>` gera a prévia.
 
-**Configurar os apps:** `backend/apps.json` define quais aparecem no menu, o app padrão, os serviços do Monitor e o
-Contador. **Criar um app** é uma classe Python com `screen()` (a tela) e `action()` (os toques); exemplo pronto em
+**Configurar os apps:** `backend/apps.json` define quais aparecem no menu, o app padrão e os raios do Bit Radar.
+Para ligar os apps de exemplo, ponha `"monitor"` ou `"contador"` na lista `"apps"` (configuração em
+[docs/GUIA.md](docs/GUIA.md#configurar-backendappsjson)). O centro do radar é a cidade do clima (`WEATHER_CITY` no `backend/.env`); para outro ponto,
+use `RADAR_LAT`/`RADAR_LON` no mesmo arquivo, que fica fora do git. As outras cidades do botão **Cidade** vão em
+`RADAR_CITIES`, também no `.env` (ex. `RADAR_CITIES=Campinas/São Paulo;Santos/São Paulo`). **Criar um app** é uma classe Python com `screen()` (a tela) e `action()` (os toques); exemplo pronto em
 [docs/GUIA.md](docs/GUIA.md#criar-um-app-novo).
 
 **Atualizar o firmware pela rede** (sem cabo, depois da primeira gravação):
@@ -200,10 +209,10 @@ pio run -e cyd2usb_ota -t upload
 
 ```
 backend/            FastAPI: apps, estado do pet, uso do Claude, clima, conversor de pets
-  app/apps/         os apps (pet, monitor, contador) e o contrato para criar novos
+  app/apps/         os apps (pet, monitor, contador, radar) e o contrato para criar novos
   hooks/            hooks do Claude Code e linha de status
   apps.json         apps no menu e configuração de cada um
-src/app/            firmware: tela, layouts, pet, carrossel, rede, OTA, LED
+src/app/            firmware: tela, layouts, pet, radar, carrossel, rede, OTA, LED
 include/            pinos, tela, calibração do toque, configuração da LVGL
 pets/               os desenhos dos pets (+ PROMPTS.md com a receita do ChatGPT)
 tools/              conversor/prévia de pets, captura de tela pelo serial, fontes, utilitários
@@ -222,7 +231,8 @@ docs/               GUIA.md (técnico), HARDWARE.md (placa medida), img/
 
 Feito com [LVGL](https://lvgl.io/), [LovyanGFX](https://github.com/lovyan03/LovyanGFX),
 [WiFiManager](https://github.com/tzapu/WiFiManager), [ArduinoJson](https://arduinojson.org/),
-[FastAPI](https://fastapi.tiangolo.com/) e [Open-Meteo](https://open-meteo.com/). Fonte Montserrat e ícones
+[FastAPI](https://fastapi.tiangolo.com/), [Open-Meteo](https://open-meteo.com/) e [adsb.lol](https://adsb.lol)
+(dados de aviões sob a licença ODbL 1.0). Fonte Montserrat e ícones
 Font Awesome (via LVGL). Pets desenhados com ChatGPT e convertidos pelo próprio projeto. Desenvolvido com
 [Claude Code](https://claude.com/claude-code).
 

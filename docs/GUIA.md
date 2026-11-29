@@ -4,8 +4,9 @@ Placa "burra": só desenha telas a partir de JSON pequeno. O **backend** (FastAP
 Claude Code roda (um Raspberry Pi também serviria; **não usamos VPS**), faz o trabalho pesado e guarda as credenciais.
 
 Base comum para várias ideias na **mesma placa**: cada ideia é um **app** do backend, e a placa troca de app pelo toque
-(menu no título) ou pelo PC, sem regravar nada. Hoje: **pet de agentes de IA** (Little Bit Pixel), **Monitor** de serviços
-(semente do painel EasyPanel) e **Contador** com botões (semente do contador de vendas); planejado: QR Pix de balcão.
+(menu no título) ou pelo PC, sem regravar nada. Hoje: **pet de agentes de IA** (Little Bit Pixel) e **Bit Radar** (aviões sobre a cidade). Fora do
+menu, como exemplos: **Monitor** de serviços (semente do painel EasyPanel) e **Contador** com botões (semente do contador
+de vendas); planejado: QR Pix de balcão.
 Ver [Apps](#apps-a-mesma-placa-várias-ideias).
 
 - Hardware medido e calibrado: **[HARDWARE.md](HARDWARE.md)**
@@ -39,15 +40,16 @@ Ver [Apps](#apps-a-mesma-placa-várias-ideias).
 
 ## Apps: a mesma placa, várias ideias
 
-A placa não sabe de pet, servidor ou vendas: ela só desenha **layouts genéricos** (`status`, `number`, `qr`, `message`
-e o `pet`) e manda de volta os **toques**. Quem decide o conteúdo é o **app ativo** no backend. Trocar de ideia = trocar
+A placa não sabe de pet, servidor ou vendas: ela só desenha **layouts genéricos** (`status`, `number`, `qr`, `message`,
+`radar` e o `pet`) e manda de volta os **toques**. Quem decide o conteúdo é o **app ativo** no backend. Trocar de ideia = trocar
 de app (ou escrever um novo em Python); o firmware não muda.
 
 | App | id | Layout | Interação |
 |---|---|---|---|
 | Little Bit Pixel (pet de agentes) | `pet` | `pet` | arrastar/segurar para trocar o pet, toque = carinho |
-| Monitor de serviços | `monitor` | `status` | botão **Atualizar** refaz as checagens |
-| Contador | `contador` | `number` | botões **-1**, **Zerar**, **+1** (valor do dia, zera à meia-noite) |
+| Monitor de serviços (exemplo, fora do menu) | `monitor` | `status` | botão **Atualizar** refaz as checagens |
+| Contador (exemplo, fora do menu) | `contador` | `number` | botões **-1**, **Zerar**, **+1** (valor do dia, zera à meia-noite) |
+| Bit Radar (aviões) | `radar` | `status` / `radar` | botões **Mapa** / **Lista**, raio (**50 km**) e **Cidade**; tocar num avião abre os detalhes |
 
 ### Trocar de app
 
@@ -55,25 +57,76 @@ de app (ou escrever um novo em Python); o firmware não muda.
   No fim do menu fica o botão **Reiniciar** (pede confirmação; a placa volta sozinha ao Wi-Fi, ao backend e ao
   mesmo app). O menu mostra até 4 apps.
 - **Pelo PC:** `POST /device/cyd-xxxx/app/<id>` com o `HOOK_TOKEN`.
-- **Serial:** `app monitor`, ou `apps` para abrir o menu.
+- **Serial:** `app radar`, ou `apps` para abrir o menu.
 
 O app escolhido fica salvo por placa em `backend/data/devices.json` (vale para várias placas). Os apps continuam
-rodando por trás: o pet acompanha o Claude mesmo com o Monitor na tela.
+rodando por trás: o pet acompanha o Claude mesmo com o radar na tela.
 
 ### Configurar (`backend/apps.json`)
 
 ```json
 {
-  "apps": ["pet", "monitor", "contador"],
+  "apps": ["pet", "radar"],
   "default": "pet",
+  "radar": {"title": "Bit Radar", "radius_km": 50, "radius_options": [25, 50, 100, 200], "max_items": 6,
+            "interval": 60, "low_alt_m": 1500, "near_km": 10}
+}
+```
+
+Para ligar os apps de exemplo, acrescente o id em `"apps"` e a seção deles:
+
+```json
+  "apps": ["pet", "radar", "monitor", "contador"],
   "monitor": {"title": "Serviços", "interval": 60, "slow_ms": 1500,
               "checks": [{"name": "Backend", "url": "http://127.0.0.1:8000/apps"}, ...]},
   "contador": {"title": "Contador", "label": "Hoje", "goal": 0}
-}
 ```
 
 `apps` = quais aparecem no menu e em que ordem; cada app lê a sua seção. `goal > 0` no contador mostra barra de meta.
 O Monitor marca amarelo quem responde acima de `slow_ms` ou com HTTP 4xx, e vermelho quem não responde ou dá 5xx.
+
+### Bit Radar, o radar de aviões (`backend/app/apps/radar.py`)
+
+Mostra os aviões a até `radius_km` da cidade, em dois modos:
+
+- **Lista** (layout `status`): os `max_items` mais perto. À esquerda vai o voo (ou a matrícula); à direita, a altitude
+  em metros, a distância e a direção a partir da cidade (N, NE, L, SE, S, SO, O, NO). Bolinha verde = no ar, amarela =
+  baixo e perto (abaixo de `low_alt_m` e a menos de `near_km`), cinza = no solo. Tocar numa linha abre os
+  **detalhes**: altitude (m e ft), modelo, distância, velocidade, rumo, subida/descida, matrícula e operador.
+- **Mapa** (layout `radar`): a cidade no centro, três anéis de distância e o norte para cima. Cada avião é um ponto
+  com uma seta no rumo, e os 3 mais perto levam o nome (um nome que encostaria em outro é omitido). Tocar num ponto
+  abre os detalhes. A coluna da direita mostra quantos aviões há e qual está mais perto.
+- **Raio:** o botão com o raio atual (ex. **50 km**) passa para o próximo de `radius_options` e volta ao primeiro
+  depois do último; `radius_km` é só o valor inicial. Fica na lista e no mapa.
+- **Cidade:** o botão **Cidade** (na lista) abre as opções: a cidade de casa (`RADAR_LAT`/`RADAR_LON` ou a do clima)
+  e as de `RADAR_CITIES` no `.env`, no formato `Cidade/Estado;Cidade/Estado`. As coordenadas vêm do geocoding do
+  Open-Meteo (o mesmo do clima; só o nome sai do PC) e ficam guardadas. Sem `RADAR_CITIES`, a lista só tem a de casa.
+- Trocar o raio ou a cidade busca os aviões na hora, a menos que a API tenha mandado esperar (`HTTP 429`). A escolha
+  fica em `backend/data/apps_state.json` (fora do git) e vale depois de reiniciar o backend.
+- Com um avião baixo e perto, a tela manda `"alert": true` e o LED pisca azul (mais fraco no modo noite; respeita a
+  chave do LED).
+
+**Fonte dos dados: [adsb.lol](https://adsb.lol)** (`api.adsb.lol/v2/point/{lat}/{lon}/{raio em milhas náuticas}`).
+É grátis e sem chave, permite 500 consultas por dia por IP e publica os dados sob a licença ODbL 1.0. Comparação feita
+em 11/2026, antes da escolha:
+
+| Serviço | Situação | Decisão |
+|---|---|---|
+| **adsb.lol** | consulta por ponto e raio, sem chave; 500/dia por IP (chave grátis: 1.000/dia) | escolhido |
+| airplanes.live | a API passou a responder só "entre em contato por e-mail" | exige contato manual |
+| OpenSky Network | anônimo: 400 créditos/dia, consulta por retângulo (1 crédito); cadastro via OAuth2 | alternativa se o adsb.lol sair do ar |
+| Flightradar24 | API paga e scraping proibido nos termos | não usar |
+
+**Cota e cache:** o app só consulta a API enquanto alguma placa está com o radar na tela. O backend marca
+`App.visible` com o app das placas vistas nos últimos 2 min, e abrir o radar dispara uma consulta na hora. Entre
+uma consulta e outra, as telas usam a última resposta. O intervalo é `interval` (60 s), esticado pelos cabeçalhos
+`x-ratelimit-remaining` e `x-ratelimit-reset` para nunca passar da cota do dia (com 10 consultas de folga). Um
+`HTTP 429` espera o `Retry-After`. Com a rede fora, a tela continua com os últimos dados. O estado da cota aparece em
+`/health` (`apps.radar.cota`).
+
+**Centro e privacidade:** o centro vem de `RADAR_LAT`/`RADAR_LON` (`backend/.env`) ou da cidade do clima
+(`WEATHER_CITY`, geocodificada uma vez em `backend/data/geo.json`). Os dois ficam fora do git. Para o adsb.lol, as
+coordenadas saem com só 2 casas decimais (cerca de 1 km).
 
 ### Criar um app novo
 
@@ -257,7 +310,7 @@ linhas e colunas. No backend, `/health` → `sprites` mostra quadros, grade, cor
 | Arquivo | O que faz |
 |---|---|
 | `app/main.py` | FastAPI: endpoints, app ativo por placa, telas com ETag por app, long-poll, ações, ticker de 5 s |
-| `app/apps/` | os apps: `base.py` (contrato), `pet_app.py`, `monitor.py`, `counter.py`; `__init__.py` (catálogo) |
+| `app/apps/` | os apps: `base.py` (contrato), `pet_app.py`, `radar.py`, `monitor.py`, `counter.py`; `__init__.py` (catálogo) |
 | `apps.json` | apps no menu, app padrão e configuração de cada um |
 | `app/pet.py` | estado do pet a partir dos eventos dos hooks (sessões, humor, balão, ordem por `ts`) |
 | `app/usage.py` | lê `~/.claude/projects/**/*.jsonl`: contexto %, tempo ativo, custo equivalente |
@@ -292,7 +345,9 @@ linhas e colunas. No backend, `/health` → `sprites` mostra quadros, grade, cor
 | `PET_TITLE` | Little Bit Pixel | nome do pet (barra e menu de apps) |
 | `APPS_CONFIG` | `backend/apps.json` | configuração dos apps |
 | `DEVICES_PATH` | `backend/data/devices.json` | app ativo de cada placa |
-| `WEATHER_CITY`, `WEATHER_STATE` | São Paulo, São Paulo | cidade do clima (vazio = sem cartão) |
+| `WEATHER_CITY`, `WEATHER_STATE` | São Paulo, São Paulo | cidade do clima (vazio = sem cartão); também é o centro do radar |
+| `RADAR_LAT`, `RADAR_LON` | vazio | centro do radar de aviões, se não for a cidade do clima |
+| `RADAR_CITIES` | vazio | outras cidades do botão **Cidade** do radar: `Cidade/Estado;Cidade/Estado` |
 | `PETS_DIR` | `pets/` | pasta dos desenhos |
 | `DB_PATH` | `backend/data/events.db` | histórico |
 | `PET_DONE_SECONDS` | 120 | tempo comemorando |
@@ -337,7 +392,7 @@ A linha de status também está em `~/.claude/settings.json` (`refreshInterval` 
 cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 ```
 
-33 testes (pet, uso, plano, cartões, conversor e cache de pets, apps Monitor e Contador, catálogo de apps). Também: `tests\smoke_longpoll.py` (com o servidor rodando) e
+48 testes (pet, uso, plano, cartões, conversor e cache de pets, apps Monitor, Contador e Radar, catálogo de apps). Também: `tests\smoke_longpoll.py` (com o servidor rodando) e
 `tests\demo_sequence.py` (simula uma sessão para ver todos os humores na placa).
 
 ---
@@ -351,11 +406,12 @@ cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 | `main.cpp` | setup/loop, console serial, salva o último JSON, log de heap a cada 10 s |
 | `display.cpp` | LovyanGFX + LVGL 9.2 + toque calibrado; captura de tela pelo serial |
 | `ui.cpp` | barra de status, layouts genéricos (`status`, `number`, `qr`, `message`, `pet`), botões e menu de apps |
+| `radar.cpp` | layout `radar`: círculo, anéis e aviões desenhados num único objeto (pouca memória da LVGL) |
 | `pet.cpp` | pet em pixel art, humores, efeitos, seletor, carrossel |
 | `sprites.cpp` | download/validação dos pets (LittleFS) e pet reserva embutido |
 | `backend.cpp` | task (core 0) com long-poll, ETag, novas tentativas 5→10→15 s; sync de pets; task de ações (toques) |
 | `netcfg.cpp` | portal Wi-Fi (WiFiManager), URL/token na NVS, reset por BOOT |
-| `ambient.cpp` | LED RGB traseiro, modo noite por horário, brilho |
+| `ambient.cpp` | LED RGB traseiro (humor do pet e `alert` das outras telas), modo noite por horário, brilho |
 | `ota.cpp` | ArduinoOTA com barra de progresso |
 | `fonts/` | Montserrat PT-BR 14/20/48 + ícones |
 
@@ -438,9 +494,10 @@ tudo na rede local).
 | `qr` | `qr` (texto do QR, ex. Pix copia-e-cola), `label`, `value`, `sub` |
 | `message` | `text`, `icon: ok\|warn\|err\|info` |
 | `pet` | `mood`, `bubble`, `usage` (linhas), `sub`, `cards` (carrossel), `sprites` (pets disponíveis); atualiza sem reconstruir a tela |
+| `radar` | `center` (nome no centro), `rings: [{r, label}]`, `planes: [{id, x, y, hdg, state, label}]`, `lines` (coluna da direita). `x`/`y` vão de -1000 a 1000 (1000 = borda; `y` cresce para baixo, norte para cima) e `hdg` é o rumo em graus. Os botões ficam na coluna da direita; tocar num avião manda `{"action": "detail", "value": id}` |
 
 Campos comuns: `title` (barra de status), `refresh` (segundos entre consultas, além do long-poll), `app` e `apps`
-(menu de apps) e `buttons` (ver [Interatividade](#interatividade-no-json)). Toques voltam por
+(menu de apps), `alert` (LED pisca azul fora do pet) e `buttons` (ver [Interatividade](#interatividade-no-json)). Toques voltam por
 `POST /device/{id}/action` (task própria na placa, não espera o long-poll).
 
 ```json
@@ -510,6 +567,7 @@ Dica: no Git Bash, rode as ferramentas de serial com `PYTHONIOENCODING=utf-8` (o
 
 - Depois de reiniciar o backend, o pet só mostra a sessão no próximo evento (o estado fica em memória).
 - EasyPanel: sem webhook configurado ainda (projeto 2).
+- Radar: falta imagem no README (a captura mostraria a cidade; refazer com `RADAR_LAT`/`RADAR_LON` genéricos).
 - Próximos apps: **EasyPanel** (evoluir o Monitor com a API/webhook do EasyPanel), **Vendas** (evoluir o Contador
   com a API do marketplace) e **Pix** (layout `qr` com o copia-e-cola gerado no backend).
 - Ideia: o pet pedir atenção mesmo com outro app na tela (ex. trocar para o pet sozinho em "precisa de você").

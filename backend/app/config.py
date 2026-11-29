@@ -37,6 +37,12 @@ PET_TITLE = os.environ.get("PET_TITLE", "Little Bit Pixel")
 WEATHER_CITY = os.environ.get("WEATHER_CITY", "São Paulo")
 WEATHER_STATE = os.environ.get("WEATHER_STATE", "São Paulo")
 
+# Radar de avioes: centro do radar. Vazio = usa a cidade do clima (data/geo.json).
+RADAR_LAT = os.environ.get("RADAR_LAT", "")
+RADAR_LON = os.environ.get("RADAR_LON", "")
+# Outras cidades para escolher na placa (botao "Cidade"): "Cidade/Estado;Cidade/Estado". Fica fora do git.
+RADAR_CITIES = os.environ.get("RADAR_CITIES", "")
+
 # Tempos do pet (segundos)
 DONE_SECONDS = int(os.environ.get("PET_DONE_SECONDS", 120))      # comemora apos terminar
 SLEEP_SECONDS = int(os.environ.get("PET_SLEEP_SECONDS", 600))    # sem atividade -> dorme

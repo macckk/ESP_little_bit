@@ -6,6 +6,8 @@
 //   qr     : {"title","qr","label","value","sub"}
 //   message: {"title","text","icon":"ok|warn|err|info"}
 //   pet    : {"title","mood":"sleeping|idle|working|attention|done|error","bubble","sub"} (pet.cpp)
+//   radar  : {"title","center","rings","planes":[{"id","x","y","hdg","state","label"}],"lines"} (radar.cpp)
+//   "alert": true (qualquer layout) -> LED pisca azul enquanto a tela estiver assim
 //
 // Interatividade (todos os layouts menos "pet"):
 //   "buttons": [{"id","label"}]  -> fileira de ate 4 botoes embaixo; toque = acao {"action": id}
@@ -326,6 +328,27 @@ static void itemClicked(lv_event_t* e) {
   if (i >= 0 && i < MAX_ITEMS && itemAct[i].length()) backend_send_action(itemAct[i].c_str(), itemVal[i].c_str());
 }
 
+// Botoes de "buttons" dentro de um container flex (fileira embaixo, ou coluna do radar).
+static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = false) {
+  int i = 0;
+  for (JsonObjectConst b : buttons) {
+    if (i >= MAX_BTN) break;
+    btnIds[i] = b["id"] | "";
+    lv_obj_t* btn = lv_button_create(parent);
+    if (column) {
+      lv_obj_set_size(btn, LV_PCT(100), 40);
+    } else {
+      lv_obj_set_height(btn, LV_PCT(100));
+      lv_obj_set_flex_grow(btn, 1);
+    }
+    lv_obj_set_style_bg_color(btn, lv_color_hex(0x37474F), 0);
+    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_20, 0xFFFFFF);
+    lv_obj_center(l);
+    lv_obj_add_event_cb(btn, btnClicked, LV_EVENT_CLICKED, (void*)(intptr_t)i);
+    i++;
+  }
+}
+
 // Com "buttons", reserva a faixa de baixo para eles e devolve a area de cima para o layout.
 static lv_obj_t* areaWithButtons(JsonArrayConst buttons) {
   for (auto& s : btnIds) s = String();
@@ -340,19 +363,7 @@ static lv_obj_t* areaWithButtons(JsonArrayConst buttons) {
   lv_obj_align(row, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_style_pad_column(row, 8, 0);
-  int i = 0;
-  for (JsonObjectConst b : buttons) {
-    if (i >= MAX_BTN) break;
-    btnIds[i] = b["id"] | "";
-    lv_obj_t* btn = lv_button_create(row);
-    lv_obj_set_height(btn, LV_PCT(100));
-    lv_obj_set_flex_grow(btn, 1);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(0x37474F), 0);
-    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_20, 0xFFFFFF);
-    lv_obj_center(l);
-    lv_obj_add_event_cb(btn, btnClicked, LV_EVENT_CLICKED, (void*)(intptr_t)i);
-    i++;
-  }
+  addButtons(row, buttons);
   return body;
 }
 
@@ -507,6 +518,8 @@ bool ui_render_json(const String& body, uint32_t& refresh, String& err) {
     appsDoc.set(d["apps"]);
   }
 
+  ambient_set_alert(d["alert"] | false);
+
   if (!strcmp(layout, "pet")) {  // atualiza no lugar: nao reinicia a animacao
     if (!pet_is_built()) {
       lv_obj_clean(content);
@@ -518,6 +531,15 @@ bool ui_render_json(const String& body, uint32_t& refresh, String& err) {
 
   lv_obj_clean(content);
   setTitle(d["title"] | "");
+  if (!strcmp(layout, "radar")) {  // botoes na coluna da direita, nao embaixo
+    areaWithButtons(JsonArrayConst());
+    lv_obj_t* col = radar_build(d, content, areaH);
+    lv_obj_t* spacer = plain(col);  // empurra os botoes para baixo
+    lv_obj_set_width(spacer, 1);
+    lv_obj_set_flex_grow(spacer, 1);
+    addButtons(col, d["buttons"].as<JsonArrayConst>(), true);
+    return true;
+  }
   lv_obj_t* area = areaWithButtons(d["buttons"].as<JsonArrayConst>());
   if (!strcmp(layout, "status"))
     buildStatus(d, area);

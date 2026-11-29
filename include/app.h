@@ -59,6 +59,9 @@ void pet_build(lv_obj_t* parent);
 void pet_update(JsonObjectConst d);
 void pet_offline(const char* msg);  // PC fora do ar: dorme e mostra msg no balao
 
+// ---- radar.cpp: layout "radar" (avioes); devolve a coluna da direita, onde ui.cpp poe os botoes
+lv_obj_t* radar_build(JsonObjectConst d, lv_obj_t* parent, int areaH);
+
 // ---- sprites.cpp: pets em pixel art baixados do backend (LittleFS /sprites)
 enum SpriteRole : uint8_t { SPR_NORMAL, SPR_BLINK, SPR_SLEEP, SPR_ALERT, SPR_HAPPY, SPR_WORK, SPR_TAIL, SPR_BREATHE };
 struct SpritePack {
@@ -85,6 +88,7 @@ bool ambient_is_night();  // modo noite ativo (horario e chave "Modo noite")
 bool ambient_auto_brightness();
 void ambient_set_led(bool on);
 void ambient_set_auto_brightness(bool on);
+void ambient_set_alert(bool on);  // tela pediu alerta ("alert": true, ex. aviao baixo e perto): LED pisca azul
 
 // ---- ota.cpp
 void ota_loop();

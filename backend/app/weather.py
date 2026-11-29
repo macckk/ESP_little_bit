@@ -56,6 +56,18 @@ def _get(url: str) -> dict:
         return json.loads(r.read())
 
 
+def geocode(city: str, state: str = "") -> dict | None:
+    """Busca lat/lon de uma cidade no Open-Meteo (so o nome sai do PC). None se nao achar."""
+    q = urllib.parse.urlencode({"name": city, "count": 10, "language": "pt", "format": "json"})
+    res = _get(f"https://geocoding-api.open-meteo.com/v1/search?{q}").get("results") or []
+    res = [r for r in res if not state or state.lower() in (r.get("admin1") or "").lower()] or res
+    if not res:
+        log.warning("cidade nao encontrada: %s / %s", city, state)
+        return None
+    r = res[0]
+    return {"query": [city, state], "name": r["name"], "lat": r["latitude"], "lon": r["longitude"]}
+
+
 class Weather:
     def __init__(self, city: str, state: str):
         self.city, self.state = city, state
@@ -73,15 +85,9 @@ class Weather:
                 return self.geo
         except (OSError, ValueError):
             pass
-        q = urllib.parse.urlencode({"name": self.city, "count": 10, "language": "pt", "format": "json"})
-        res = _get(f"https://geocoding-api.open-meteo.com/v1/search?{q}").get("results") or []
-        res = [r for r in res if not self.state or self.state.lower() in (r.get("admin1") or "").lower()] or res
-        if not res:
-            log.warning("cidade nao encontrada: %s / %s", self.city, self.state)
+        self.geo = geocode(self.city, self.state)
+        if not self.geo:
             return None
-        r = res[0]
-        self.geo = {"query": [self.city, self.state], "name": r["name"],
-                    "lat": r["latitude"], "lon": r["longitude"]}
         GEO_FILE.parent.mkdir(parents=True, exist_ok=True)
         GEO_FILE.write_text(json.dumps(self.geo, ensure_ascii=False), encoding="utf-8")
         return self.geo

@@ -95,8 +95,16 @@ async def _notify() -> None:
         _changed.notify_all()
 
 
+def _visible_apps() -> set[str]:
+    """Apps abertos em alguma placa vista nos ultimos 2 min."""
+    now = time.time()
+    return {devices.app_of(d) for d, t in devices_seen.items() if now - t < 120}
+
+
 async def _slow_work() -> None:
+    vis = _visible_apps()
     for a in APPS.values():
+        a.visible = a.id in vis
         try:
             await asyncio.to_thread(a.refresh)  # fora do loop async
         except Exception as e:
@@ -191,6 +199,17 @@ async def _switch(device_id: str, app_id: str) -> None:
     devices.set_app(device_id, app_id)
     await _refresh([app_id])
     await _notify()  # o long-poll dessa placa passa a olhar o outro app
+    if not APPS[app_id].visible:  # app recem-aberto (ex.: radar): busca dados ja, sem esperar o ticker
+        APPS[app_id].visible = True
+        asyncio.create_task(_refresh_app(app_id))
+
+
+async def _refresh_app(app_id: str) -> None:
+    try:
+        await asyncio.to_thread(APPS[app_id].refresh)
+    except Exception as e:
+        print(f"app {app_id}: refresh falhou: {e}")
+    await _refresh([app_id])
 
 
 @app.post("/device/{device_id}/action", status_code=204)

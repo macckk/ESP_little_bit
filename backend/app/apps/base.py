@@ -1,7 +1,7 @@
 """Contrato de um "app" da placa.
 
 A placa e uma so; o que muda e o app ativo, que decide o que aparece na tela e o que os toques fazem.
-Cada app devolve uma tela JSON (um dos layouts que o firmware conhece: status, number, qr, message, pet) e
+Cada app devolve uma tela JSON (um dos layouts que o firmware conhece: status, number, qr, message, pet, radar) e
 recebe as acoes de toque. O backend cuida do resto: long-poll, ETag, troca de app, menu de apps na placa.
 
 Para criar um app novo:
@@ -15,6 +15,9 @@ from __future__ import annotations
 class App:
     id = ""
     name = ""
+    # True quando alguma placa esta com este app aberto (o backend atualiza antes de cada refresh).
+    # Apps que gastam cota de API externa podem consultar so quando visivel (ver radar.py).
+    visible = True
 
     def __init__(self, cfg: dict | None = None):
         self.cfg = cfg or {}

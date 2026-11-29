@@ -37,8 +37,16 @@ static void ledRaw(float r, float g, float b) {
   ledcWrite(CH_B, duty(b));
 }
 
+static bool alertOn = false;  // tela atual pediu alerta (radar: aviao baixo e perto)
+void ambient_set_alert(bool on) { alertOn = on; }
+
 static void updateLed(uint32_t now) {
   int mood = pet_mood();
+  if (ledEnabled && !ota_active() && mood < 0 && alertOn) {  // azul pulsando (fraco no modo noite)
+    float v = (night ? 0.3f : 1.0f) * (0.15f + 0.85f * (sinf(now * 2 * (float)M_PI / 900) + 1) / 2);
+    ledRaw(0, 0.25f * v, v);
+    return;
+  }
   if (!ledEnabled || ota_active() || mood < 0) {
     ledRaw(0, 0, 0);
     return;
