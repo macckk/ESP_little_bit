@@ -1,5 +1,5 @@
 {
-  "apps": ["pet", "radar"],
+  "apps": ["pet", "claude", "radar"],
   "default": "pet",
 
   "radar": {

@@ -5,7 +5,8 @@ Ele dorme quando você não está usando, se concentra quando o agente trabalha,
 e comemora quando a tarefa termina. Enquanto dorme, a tela vira um relógio com clima e o resumo do seu dia.
 
 E a mesma placa serve para outras ideias: o pet é só um dos **apps**. Troque de app com um toque e a tela vira o
-**Bit Radar**, com os aviões sobre a sua cidade, ou o que você programar em poucas linhas de Python.
+app **Claude**, com seus projetos e o uso do plano, o **Bit Radar**, com os aviões sobre a sua cidade, ou o que
+você programar em poucas linhas de Python.
 
 ![Os 8 pets](docs/img/pets_linha.png)
 
@@ -20,7 +21,7 @@ E a mesma placa serve para outras ideias: o pet é só um dos **apps**. Troque d
 - **Reage ao Claude Code em tempo real** (menos de 1 s), via hooks: dormindo → trabalhando → *precisa de você*
   (pergunta, plano para aprovar, permissão) → terminou. O balão mostra o que está acontecendo ("Editando ui.cpp",
   "Rodando pio…") e, embaixo, o uso: contexto da sessão, prompts nas últimas 5 h e no dia, tempo ativo.
-- **8 pets em pixel art**: Gato, Blob, Robô, Fantasminha, Cachorro, TV retrô, Pinguim e Dino. Cada um pisca, respira
+- **9 pets em pixel art**: Gato, Blob, Robô, Fantasminha, Cachorro, TV retrô, Pinguim, Dino e Claude. Cada um pisca, respira
   dormindo e tem quadros de alerta, alegria e concentração; gato, cachorro e dino abanam o rabo.
   Troque arrastando o dedo ou segurando o dedo no pet.
 - **Crie o seu pet**: gere a arte no ChatGPT (receita pronta em [pets/PROMPTS.md](pets/PROMPTS.md)), salve a imagem
@@ -29,9 +30,15 @@ E a mesma placa serve para outras ideias: o pet é só um dos **apps**. Troque d
   ativo dos últimos 7 dias.
 - **LED traseiro** ilumina a parede conforme o humor (âmbar trabalhando, vermelho piscando quando precisa de você,
   verde ao terminar) e **modo noite** por horário.
-- **Apps**: toque no título da barra para trocar entre o pet e o **Bit Radar**. O mesmo menu tem o botão
+- **Apps**: toque no título da barra para trocar entre o pet, o app **Claude** e o **Bit Radar**. O mesmo menu tem o botão
   **Reiniciar**. Há ainda dois apps de exemplo fora do menu, **Monitor** de serviços e **Contador**, que voltam com
   uma linha no `backend/apps.json`.
+- **App Claude**: três abas embaixo. **Projetos** mostra um cartão por pasta de projeto do Claude Code, cada um com
+  o Claude em pixel art numa cor própria: ele trabalha, pula quando o projeto precisa de você, comemora ao terminar e
+  dorme (apagado) nos projetos parados, com "Livre · 2d", o número de sessões e uma barra com a parte dos tokens do
+  período. **Uso** mostra os limites do plano de 5 h e da semana (barras, renovação e o ritmo previsto para o fim da
+  semana) quando o `claude` de terminal está aberto, e sempre os prompts e tokens de 5 h, hoje e 7 dias medidos no PC.
+  **Ajustes** troca o período (1, 7 ou 30 dias), as cores e a ordem dos cartões.
 - **Bit Radar**: os aviões perto da sua cidade (raio de 25, 50, 100 ou 200 km, escolhido na placa), com dados abertos do [adsb.lol](https://adsb.lol)
   (grátis e sem cadastro). Na **lista** aparecem os 6 mais perto, com voo, altitude, distância e direção; tocar numa
   linha abre os detalhes (modelo, velocidade, rumo, matrícula). No **mapa** a cidade fica no centro, com anéis de
@@ -209,10 +216,10 @@ pio run -e cyd2usb_ota -t upload
 
 ```
 backend/            FastAPI: apps, estado do pet, uso do Claude, clima, conversor de pets
-  app/apps/         os apps (pet, monitor, contador, radar) e o contrato para criar novos
+  app/apps/         os apps (pet, claude, monitor, contador, radar) e o contrato para criar novos
   hooks/            hooks do Claude Code e linha de status
   apps.json         apps no menu e configuração de cada um
-src/app/            firmware: tela, layouts, pet, radar, carrossel, rede, OTA, LED
+src/app/            firmware: tela, layouts, pet, app Claude, radar, carrossel, rede, OTA, LED
 include/            pinos, tela, calibração do toque, configuração da LVGL
 pets/               os desenhos dos pets (+ PROMPTS.md com a receita do ChatGPT)
 tools/              conversor/prévia de pets, captura de tela pelo serial, fontes, utilitários

@@ -62,6 +62,10 @@ void pet_offline(const char* msg);  // PC fora do ar: dorme e mostra msg no bala
 // ---- radar.cpp: layout "radar" (avioes); devolve a coluna da direita, onde ui.cpp poe os botoes
 lv_obj_t* radar_build(JsonObjectConst d, lv_obj_t* parent, int areaH);
 
+// ---- claude_ui.cpp: layouts do app "Claude" ("agents": grade de projetos; "bars": barras de uso)
+void agents_build(JsonObjectConst d, lv_obj_t* parent, int areaH);
+void bars_build(JsonObjectConst d, lv_obj_t* parent, int areaH);
+
 // ---- sprites.cpp: pets em pixel art baixados do backend (LittleFS /sprites)
 enum SpriteRole : uint8_t { SPR_NORMAL, SPR_BLINK, SPR_SLEEP, SPR_ALERT, SPR_HAPPY, SPR_WORK, SPR_TAIL, SPR_BREATHE };
 struct SpritePack {

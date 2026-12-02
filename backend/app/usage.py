@@ -93,7 +93,9 @@ class UsageTracker:
     def __init__(self, root: Path | None = None):
         self.root = root or Path(os.environ.get("CLAUDE_PROJECTS_DIR", Path.home() / ".claude" / "projects"))
         self._offsets: dict[Path, int] = {}
-        self._records: dict[str, tuple[float, str, float]] = {}  # id -> (epoch, session, custo)
+        # id -> (epoch, sessao, custo US$, tokens). Tokens = entrada + saida + escrita de cache
+        # (sem a leitura de cache, que repete o contexto inteiro a cada resposta).
+        self._records: dict[str, tuple[float, str, float, int]] = {}
         # sessao -> (epoch, tokens de entrada da ultima resposta, modelo): tamanho atual do contexto.
         # Conferido contra o app: 616.333 (transcript) x 616.802 (app) tokens.
         self._context: dict[str, tuple[float, int, str | None]] = {}
@@ -146,7 +148,9 @@ class UsageTracker:
             key = m.get("id") or e.get("requestId") or e.get("uuid")
             sid = str(e.get("sessionId") or "")
             u = m["usage"]
-            new[key] = (ts, sid, response_cost(u, m.get("model")))
+            tokens_used = sum(int(u.get(k, 0) or 0) for k in
+                              ("input_tokens", "output_tokens", "cache_creation_input_tokens"))
+            new[key] = (ts, sid, response_cost(u, m.get("model")), tokens_used)
             if not e.get("isSidechain"):  # subagentes tem contexto proprio
                 tokens = sum(int(u.get(k, 0) or 0) for k in
                              ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
@@ -179,7 +183,7 @@ class UsageTracker:
         today = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
         starts = [today.timestamp() - 86400 * i for i in range(days - 1, -1, -1)]
         with self._lock:
-            ts = sorted(t for t, _, _ in self._records.values() if t >= starts[0])
+            ts = sorted(r[0] for r in self._records.values() if r[0] >= starts[0])
         out = []
         for i, start in enumerate(starts):
             end = starts[i + 1] if i + 1 < len(starts) else now + 1
@@ -188,16 +192,30 @@ class UsageTracker:
                                                                for a, b in zip(day_ts, day_ts[1:])))))
         return out
 
+    def window(self, since: float) -> tuple[int, int]:
+        """(respostas, tokens) desde `since`."""
+        with self._lock:
+            recs = [r for r in self._records.values() if r[0] >= since]
+        return len(recs), sum(r[3] for r in recs)
+
+    def tokens_by_session(self, since: float) -> dict[str, int]:
+        out: dict[str, int] = {}
+        with self._lock:
+            for r in self._records.values():
+                if r[0] >= since and r[1]:
+                    out[r[1]] = out.get(r[1], 0) + r[3]
+        return out
+
     def summary(self, session_id: str | None = None, now: float | None = None) -> dict:
         now = now or time.time()
         midnight = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
         with self._lock:
             recs = list(self._records.values())
         return {
-            "today": sum(c for t, _, c in recs if t >= midnight),
-            "last5h": sum(c for t, _, c in recs if t >= now - 5 * 3600),
-            "session": sum(c for _, s, c in recs if session_id and s == session_id),
-            "responses_today": sum(1 for t, _, _ in recs if t >= midnight),
+            "today": sum(r[2] for r in recs if r[0] >= midnight),
+            "last5h": sum(r[2] for r in recs if r[0] >= now - 5 * 3600),
+            "session": sum(r[2] for r in recs if session_id and r[1] == session_id),
+            "responses_today": sum(1 for r in recs if r[0] >= midnight),
         }
 
 

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .base import App
+from .claude_app import ClaudeApp
 from .counter import CounterApp
 from .monitor import MonitorApp
 from .pet_app import PetApp
@@ -13,6 +14,7 @@ from .radar import RadarApp
 # id -> classe. App novo: importar aqui e acrescentar.
 CATALOG: dict[str, type[App]] = {
     PetApp.id: PetApp,
+    ClaudeApp.id: ClaudeApp,
     MonitorApp.id: MonitorApp,
     CounterApp.id: CounterApp,
     RadarApp.id: RadarApp,

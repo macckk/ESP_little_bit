@@ -29,6 +29,10 @@ APPS_CFG = load_config(config.APPS_CONFIG)
 APPS = build_apps(APPS_CFG)
 DEFAULT_APP = APPS_CFG.get("default", "pet") if APPS_CFG.get("default", "pet") in APPS else next(iter(APPS))
 pet_app: PetApp | None = APPS.get("pet")  # type: ignore[assignment]
+if pet_app and "claude" in APPS:
+    APPS["claude"].attach(pet_app)  # type: ignore[attr-defined]
+# apps que mudam com os eventos do Claude Code (hooks e linha de status)
+HOOK_APPS = [a for a in ("pet", "claude") if a in APPS]
 SLOW_SECONDS = 20  # trabalho lento dos apps (rede, arquivos)
 
 devices_seen: dict[str, float] = {}
@@ -147,7 +151,7 @@ async def claude_event(request: Request, authorization: str | None = Header(defa
     if not isinstance(ev, dict):
         raise HTTPException(status_code=400, detail="esperado objeto")
     if pet_app and pet_app.handle_event(ev):
-        await _refresh(["pet"])
+        await _refresh(HOOK_APPS)
     return Response(status_code=204)
 
 
@@ -160,7 +164,7 @@ async def statusline_event(request: Request, authorization: str | None = Header(
         raise HTTPException(status_code=400, detail="json invalido")
     if isinstance(s, dict) and pet_app:
         pet_app.handle_statusline(s)
-        await _refresh(["pet"])
+        await _refresh(HOOK_APPS)
     return Response(status_code=204)
 
 

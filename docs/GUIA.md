@@ -4,7 +4,7 @@ Placa "burra": só desenha telas a partir de JSON pequeno. O **backend** (FastAP
 Claude Code roda (um Raspberry Pi também serviria; **não usamos VPS**), faz o trabalho pesado e guarda as credenciais.
 
 Base comum para várias ideias na **mesma placa**: cada ideia é um **app** do backend, e a placa troca de app pelo toque
-(menu no título) ou pelo PC, sem regravar nada. Hoje: **pet de agentes de IA** (Little Bit Pixel) e **Bit Radar** (aviões sobre a cidade). Fora do
+(menu no título) ou pelo PC, sem regravar nada. Hoje: **pet de agentes de IA** (Little Bit Pixel), **Claude** (projetos e uso do plano) e **Bit Radar** (aviões sobre a cidade). Fora do
 menu, como exemplos: **Monitor** de serviços (semente do painel EasyPanel) e **Contador** com botões (semente do contador
 de vendas); planejado: QR Pix de balcão.
 Ver [Apps](#apps-a-mesma-placa-várias-ideias).
@@ -41,12 +41,13 @@ Ver [Apps](#apps-a-mesma-placa-várias-ideias).
 ## Apps: a mesma placa, várias ideias
 
 A placa não sabe de pet, servidor ou vendas: ela só desenha **layouts genéricos** (`status`, `number`, `qr`, `message`,
-`radar` e o `pet`) e manda de volta os **toques**. Quem decide o conteúdo é o **app ativo** no backend. Trocar de ideia = trocar
+`radar`, `agents`, `bars` e o `pet`) e manda de volta os **toques**. Quem decide o conteúdo é o **app ativo** no backend. Trocar de ideia = trocar
 de app (ou escrever um novo em Python); o firmware não muda.
 
 | App | id | Layout | Interação |
 |---|---|---|---|
 | Little Bit Pixel (pet de agentes) | `pet` | `pet` | arrastar/segurar para trocar o pet, toque = carinho |
+| Claude (projetos e uso) | `claude` | `agents` / `bars` / `status` | abas **Projetos**, **Uso** e **Ajustes** embaixo; nos ajustes, tocar numa linha troca o valor |
 | Monitor de serviços (exemplo, fora do menu) | `monitor` | `status` | botão **Atualizar** refaz as checagens |
 | Contador (exemplo, fora do menu) | `contador` | `number` | botões **-1**, **Zerar**, **+1** (valor do dia, zera à meia-noite) |
 | Bit Radar (aviões) | `radar` | `status` / `radar` | botões **Mapa** / **Lista**, raio (**50 km**) e **Cidade**; tocar num avião abre os detalhes |
@@ -66,7 +67,7 @@ rodando por trás: o pet acompanha o Claude mesmo com o radar na tela.
 
 ```json
 {
-  "apps": ["pet", "radar"],
+  "apps": ["pet", "claude", "radar"],
   "default": "pet",
   "radar": {"title": "Bit Radar", "radius_km": 50, "radius_options": [25, 50, 100, 200], "max_items": 6,
             "interval": 60, "low_alt_m": 1500, "near_km": 10}
@@ -84,6 +85,26 @@ Para ligar os apps de exemplo, acrescente o id em `"apps"` e a seção deles:
 
 `apps` = quais aparecem no menu e em que ordem; cada app lê a sua seção. `goal > 0` no contador mostra barra de meta.
 O Monitor marca amarelo quem responde acima de `slow_ms` ou com HTTP 4xx, e vermelho quem não responde ou dá 5xx.
+
+### Claude, projetos e uso do plano (`backend/app/apps/claude_app.py`)
+
+Usa os mesmos dados do pet (hooks, histórico em `events.db`, transcripts e linha de status); só monta as telas.
+
+- **Projetos** (layout `agents`): um cartão por pasta de projeto com atividade no período (até 12, rolando na
+  vertical). O projeto de uma sessão é a pasta onde ela **começou**: um `cd` no meio da sessão não cria projeto novo.
+  Cada cartão traz o Claude (sprite `pets/claude_*`) tingido numa cor por projeto, o nome, o estado ("Trabalhando",
+  "Precisa de você", "Terminou" ou "Livre · 2d"), o número de sessões no canto e uma barra com a parte dos tokens do
+  período (o maior projeto = barra cheia). O sprite segue o estado: trabalhando balança, alerta pula com borda âmbar,
+  feliz ao terminar, normal piscando com a sessão aberta e dormindo, com cores apagadas, sem sessão aberta. Ordem:
+  quem precisa de você, quem trabalha e depois o mais recente. O título mostra `Claude · ativos/total`.
+- **Uso** (layout `bars`): com a linha de status do `claude` de terminal (o app desktop não a executa), barras **5H** e
+  **7D** com %, "renova em 3h17m", o horário da renovação, o **ritmo** (o % da semana no ritmo atual, projetado para o
+  fim da janela) e há quanto tempo os limites foram lidos. Sempre: prompts e tokens de 5 h, hoje e 7 dias (tokens =
+  entrada + saída + escrita de cache, sem a leitura de cache, medidos nos transcripts) e o tempo ativo de hoje.
+- **Ajustes** (layout `status`): **Período** 1/7/30 dias, **Cores** uma por projeto ou todas laranja, **Ordem** mais
+  recentes ou por nome. Fica em `backend/data/apps_state.json`.
+
+Os nomes das pastas aparecem na placa (rede local); nada sai do PC.
 
 ### Bit Radar, o radar de aviões (`backend/app/apps/radar.py`)
 
@@ -192,9 +213,10 @@ Um bichinho em pixel art que reage às sessões do Claude Code. Com várias sess
 
 Toque rápido no pet = carinho (quadro "feliz" + corações).
 
-### Pets (8, em pixel art)
+### Pets (9, em pixel art)
 
-**Gato, Blob, Robô, Fantasminha, Cachorro, TV retrô, Pinguim e Dino**, gerados no ChatGPT e convertidos pelo backend.
+**Gato, Blob, Robô, Fantasminha, Cachorro, TV retrô, Pinguim, Dino e Claude**, gerados no ChatGPT e convertidos pelo
+backend. O Claude também é o sprite dos cartões do app Claude.
 
 - **Trocar:** arraste o dedo para o lado sobre o pet, ou **segure o dedo** para abrir o seletor (grade com miniaturas
   + botões **LED ligado/desligado** e **Modo noite sim/não**). A escolha fica salva na NVS pelo nome (`"spr:gato"`).
@@ -392,7 +414,7 @@ A linha de status também está em `~/.claude/settings.json` (`refreshInterval` 
 cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 ```
 
-48 testes (pet, uso, plano, cartões, conversor e cache de pets, apps Monitor, Contador e Radar, catálogo de apps). Também: `tests\smoke_longpoll.py` (com o servidor rodando) e
+52 testes (pet, uso, plano, cartões, conversor e cache de pets, apps Claude, Monitor, Contador e Radar, catálogo de apps). Também: `tests\smoke_longpoll.py` (com o servidor rodando) e
 `tests\demo_sequence.py` (simula uma sessão para ver todos os humores na placa).
 
 ---
@@ -406,6 +428,7 @@ cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 | `main.cpp` | setup/loop, console serial, salva o último JSON, log de heap a cada 10 s |
 | `display.cpp` | LovyanGFX + LVGL 9.2 + toque calibrado; captura de tela pelo serial |
 | `ui.cpp` | barra de status, layouts genéricos (`status`, `number`, `qr`, `message`, `pet`), botões e menu de apps |
+| `claude_ui.cpp` | layouts `agents` (grade de cartões com o sprite tingido por matiz, animado por estado) e `bars` (barras de uso) |
 | `radar.cpp` | layout `radar`: círculo, anéis e aviões desenhados num único objeto (pouca memória da LVGL) |
 | `pet.cpp` | pet em pixel art, humores, efeitos, seletor, carrossel |
 | `sprites.cpp` | download/validação dos pets (LittleFS) e pet reserva embutido |
@@ -437,7 +460,7 @@ cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 ### Partições (`partitions_cyd.csv`)
 
 2 apps de **1,75 MB** (OTA) + **LittleFS de 384 KB** (pets e último estado) + NVS em 0x9000 (calibração preservada).
-O app usa ~1,63 MB (89%). Antes era `min_spiffs.csv` (apps de 1,9 MB, LittleFS de 128 KB, pequeno demais para 8 pets).
+O app usa ~1,65 MB (90%). Antes era `min_spiffs.csv` (apps de 1,9 MB, LittleFS de 128 KB, pequeno demais para 8 pets).
 Trocar a partição exige gravar por USB e reformata o LittleFS (os pets são baixados de novo).
 
 ### NVS
@@ -494,10 +517,13 @@ tudo na rede local).
 | `qr` | `qr` (texto do QR, ex. Pix copia-e-cola), `label`, `value`, `sub` |
 | `message` | `text`, `icon: ok\|warn\|err\|info` |
 | `pet` | `mood`, `bubble`, `usage` (linhas), `sub`, `cards` (carrossel), `sprites` (pets disponíveis); atualiza sem reconstruir a tela |
+| `agents` | `sprite` (nome do pet usado nos cartões), `cards: [{name, sub, n, s: work\|attn\|done\|idle\|sleep, hue: 0..359, bar: 0..100}]` (até 12, grade rolável de 3 colunas; a rolagem se mantém entre atualizações) |
+| `bars` | `bars: [{label, pct, left, right, color}]` (caixas com % e barra), `lines: [{text, color}]` |
 | `radar` | `center` (nome no centro), `rings: [{r, label}]`, `planes: [{id, x, y, hdg, state, label}]`, `lines` (coluna da direita). `x`/`y` vão de -1000 a 1000 (1000 = borda; `y` cresce para baixo, norte para cima) e `hdg` é o rumo em graus. Os botões ficam na coluna da direita; tocar num avião manda `{"action": "detail", "value": id}` |
 
 Campos comuns: `title` (barra de status), `refresh` (segundos entre consultas, além do long-poll), `app` e `apps`
-(menu de apps), `alert` (LED pisca azul fora do pet) e `buttons` (ver [Interatividade](#interatividade-no-json)). Toques voltam por
+(menu de apps), `alert` (LED pisca azul fora do pet), `tabs` (`true`: os `buttons` viram abas finas, e o botão com
+`"active": true` fica azul e sublinhado) e `buttons` (ver [Interatividade](#interatividade-no-json)). Toques voltam por
 `POST /device/{id}/action` (task própria na placa, não espera o long-poll).
 
 ```json

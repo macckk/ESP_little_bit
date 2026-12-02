@@ -120,7 +120,7 @@ class PetState:
             if ts < s.last_ts:
                 return False
             s.last_ts = ts
-        if cwd:
+        if cwd and s.project == "?":  # o projeto e a pasta onde a sessao comecou (um "cd" depois nao muda)
             s.project = _basename(cwd) or s.project
 
         if name == "SessionStart":

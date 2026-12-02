@@ -329,7 +329,7 @@ static void itemClicked(lv_event_t* e) {
 }
 
 // Botoes de "buttons" dentro de um container flex (fileira embaixo, ou coluna do radar).
-static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = false) {
+static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = false, bool tabs = false) {
   int i = 0;
   for (JsonObjectConst b : buttons) {
     if (i >= MAX_BTN) break;
@@ -341,8 +341,21 @@ static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = f
       lv_obj_set_height(btn, LV_PCT(100));
       lv_obj_set_flex_grow(btn, 1);
     }
-    lv_obj_set_style_bg_color(btn, lv_color_hex(0x37474F), 0);
-    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_20, 0xFFFFFF);
+    bool active = b["active"] | false;
+    uint32_t txt = 0xFFFFFF;
+    if (tabs) {  // aba: sem fundo; a ativa fica azul e sublinhada
+      lv_obj_set_style_bg_opa(btn, LV_OPA_TRANSP, 0);
+      lv_obj_set_style_shadow_width(btn, 0, 0);
+      lv_obj_set_style_radius(btn, 0, 0);
+      lv_obj_set_style_border_side(btn, LV_BORDER_SIDE_BOTTOM, 0);
+      lv_obj_set_style_border_width(btn, active ? 3 : 0, 0);
+      lv_obj_set_style_border_color(btn, lv_color_hex(0x4FC3F7), 0);
+      lv_obj_set_style_bg_opa(btn, LV_OPA_20, LV_STATE_PRESSED);
+      txt = active ? 0x4FC3F7 : 0xB0BEC5;
+    } else {
+      lv_obj_set_style_bg_color(btn, lv_color_hex(0x37474F), 0);
+    }
+    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_20, txt);
     lv_obj_center(l);
     lv_obj_add_event_cb(btn, btnClicked, LV_EVENT_CLICKED, (void*)(intptr_t)i);
     i++;
@@ -350,20 +363,22 @@ static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = f
 }
 
 // Com "buttons", reserva a faixa de baixo para eles e devolve a area de cima para o layout.
-static lv_obj_t* areaWithButtons(JsonArrayConst buttons) {
+// tabs=true: fileira mais baixa, em estilo de abas ("active" marca a aba atual).
+static lv_obj_t* areaWithButtons(JsonArrayConst buttons, bool tabs = false) {
   for (auto& s : btnIds) s = String();
   areaH = lv_display_get_vertical_resolution(nullptr) - BAR_H - 16;  // conteudo tem 8 px de margem
   if (buttons.size() == 0) return content;
-  areaH -= 46;
+  int rowH = tabs ? 28 : 40;
+  areaH -= rowH + (tabs ? 4 : 6);
   lv_obj_t* body = plain(content);
   lv_obj_set_size(body, LV_PCT(100), areaH);
   lv_obj_align(body, LV_ALIGN_TOP_MID, 0, 0);
   lv_obj_t* row = plain(content);
-  lv_obj_set_size(row, LV_PCT(100), 40);
-  lv_obj_align(row, LV_ALIGN_BOTTOM_MID, 0, 0);
+  lv_obj_set_size(row, LV_PCT(100), rowH);
+  lv_obj_align(row, LV_ALIGN_BOTTOM_MID, 0, tabs ? 4 : 0);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_style_pad_column(row, 8, 0);
-  addButtons(row, buttons);
+  lv_obj_set_style_pad_column(row, tabs ? 0 : 8, 0);
+  addButtons(row, buttons, false, tabs);
   return body;
 }
 
@@ -540,8 +555,12 @@ bool ui_render_json(const String& body, uint32_t& refresh, String& err) {
     addButtons(col, d["buttons"].as<JsonArrayConst>(), true);
     return true;
   }
-  lv_obj_t* area = areaWithButtons(d["buttons"].as<JsonArrayConst>());
-  if (!strcmp(layout, "status"))
+  lv_obj_t* area = areaWithButtons(d["buttons"].as<JsonArrayConst>(), d["tabs"] | false);
+  if (!strcmp(layout, "agents"))
+    agents_build(d, area, areaH);
+  else if (!strcmp(layout, "bars"))
+    bars_build(d, area, areaH);
+  else if (!strcmp(layout, "status"))
     buildStatus(d, area);
   else if (!strcmp(layout, "number"))
     buildNumber(d, area);
