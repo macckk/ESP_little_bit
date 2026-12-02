@@ -484,14 +484,14 @@ static void buildCard(JsonObjectConst card) {
   if (!strcmp(type, "clock")) {
     clockTime = carLabel(carousel, "", &font_pt_48, fg);
     lv_obj_align(clockTime, LV_ALIGN_CENTER, 0, -22);
-    clockDate = carLabel(carousel, "", &font_pt_20, dim);
+    clockDate = carLabel(carousel, "", &font_pt_16, dim);
     lv_obj_align(clockDate, LV_ALIGN_CENTER, 0, 30);
     updateClock();
 
   } else if (!strcmp(type, "weather")) {
     wxIcon = card["icon"] | "cloud";
     wxNight = card["night"] | false;
-    carLabel(carousel, card["city"] | "", &font_pt_14, dim);
+    carLabel(carousel, card["city"] | "", &font_pt_12, dim);
     lv_obj_t* icon = lv_obj_create(carousel);
     lv_obj_remove_style_all(icon);
     lv_obj_set_size(icon, 96, 96);
@@ -499,31 +499,31 @@ static void buildCard(JsonObjectConst card) {
     lv_obj_add_event_cb(icon, wxIconDraw, LV_EVENT_DRAW_MAIN, nullptr);
     lv_obj_t* temp = carLabel(carousel, card["temp"] | "--", &font_pt_48, fg);
     lv_obj_set_pos(temp, 112, 22);
-    lv_obj_t* desc = carLabel(carousel, card["desc"] | "", &font_pt_20, fg);
+    lv_obj_t* desc = carLabel(carousel, card["desc"] | "", &font_pt_16, fg);
     lv_obj_set_pos(desc, 112, 82);
     lv_obj_set_width(desc, 190);
     lv_label_set_long_mode(desc, LV_LABEL_LONG_DOT);
     int y = 124;
     for (JsonVariantConst l : card["lines"].as<JsonArrayConst>()) {
-      lv_obj_t* lb = carLabel(carousel, l.as<const char*>(), &font_pt_14, dim);
+      lv_obj_t* lb = carLabel(carousel, l.as<const char*>(), &font_pt_12, dim);
       lv_obj_set_pos(lb, 4, y);
       y += 22;
     }
 
   } else if (!strcmp(type, "today")) {
-    carLabel(carousel, card["title"] | "Hoje", &font_pt_20, dim);
+    carLabel(carousel, card["title"] | "Hoje", &font_pt_16, dim);
     int i = 0;
     for (JsonObjectConst it : card["items"].as<JsonArrayConst>()) {
       int x = (i % 2) * 152, y = 30 + (i / 2) * 84;
       lv_obj_t* v = carLabel(carousel, it["v"] | "", &font_pt_48, fg);
       lv_obj_set_pos(v, x + 4, y);
-      lv_obj_t* l = carLabel(carousel, it["l"] | "", &font_pt_14, dim);
+      lv_obj_t* l = carLabel(carousel, it["l"] | "", &font_pt_12, dim);
       lv_obj_set_pos(l, x + 6, y + 58);
       if (++i >= 4) break;
     }
 
   } else if (!strcmp(type, "week")) {
-    carLabel(carousel, card["title"] | "", &font_pt_14, dim);
+    carLabel(carousel, card["title"] | "", &font_pt_12, dim);
     JsonArrayConst days = card["days"].as<JsonArrayConst>();
     int n = days.size(), maxv = 1;
     for (JsonObjectConst d : days) maxv = max(maxv, (int)(d["v"] | 0));
@@ -542,10 +542,10 @@ static void buildCard(JsonObjectConst card) {
       lv_obj_set_size(bar, bw, h);
       const char* txt = d["t"] | "";
       if (*txt) {
-        lv_obj_t* tl = carLabel(carousel, txt, &font_pt_14, fg);
+        lv_obj_t* tl = carLabel(carousel, txt, &font_pt_12, fg);
         lv_obj_align_to(tl, bar, LV_ALIGN_OUT_TOP_MID, 0, -2);
       }
-      lv_obj_t* dl = carLabel(carousel, d["d"] | "", &font_pt_14, today ? fg : dim);
+      lv_obj_t* dl = carLabel(carousel, d["d"] | "", &font_pt_12, today ? fg : dim);
       lv_obj_set_pos(dl, i * step, base + 4);  // largura da coluna inteira ("dom", "sáb")
       lv_obj_set_width(dl, step);
       lv_obj_set_style_text_align(dl, LV_TEXT_ALIGN_CENTER, 0);
@@ -694,7 +694,7 @@ void pet_build(lv_obj_t* parent) {
   bubbleLbl = lv_label_create(bubbleBox);
   lv_obj_set_width(bubbleLbl, LV_PCT(100));
   lv_label_set_long_mode(bubbleLbl, LV_LABEL_LONG_WRAP);
-  lv_obj_set_style_text_font(bubbleLbl, &font_pt_14, 0);
+  lv_obj_set_style_text_font(bubbleLbl, &font_pt_12, 0);
   lv_obj_set_style_text_color(bubbleLbl, lv_color_hex(0x111111), 0);
 
   // uso do Claude (linhas prontas do backend), logo abaixo do balao
@@ -702,14 +702,14 @@ void pet_build(lv_obj_t* parent) {
   lv_obj_set_width(usageLbl, SIDE_W);
   lv_label_set_long_mode(usageLbl, LV_LABEL_LONG_WRAP);
   lv_label_set_text(usageLbl, "");
-  lv_obj_set_style_text_font(usageLbl, &font_pt_14, 0);
+  lv_obj_set_style_text_font(usageLbl, &font_pt_12, 0);
   lv_obj_set_style_text_color(usageLbl, lv_color_hex(0xCFD8DC), 0);
   lv_obj_set_style_text_line_space(usageLbl, 2, 0);
 
   subLbl = lv_label_create(parent);
   lv_obj_set_width(subLbl, SIDE_W);
   lv_label_set_long_mode(subLbl, LV_LABEL_LONG_DOT);
-  lv_obj_set_style_text_font(subLbl, &font_pt_14, 0);
+  lv_obj_set_style_text_font(subLbl, &font_pt_12, 0);
   lv_obj_set_style_text_color(subLbl, lv_color_hex(0x9E9E9E), 0);
   lv_obj_align(subLbl, LV_ALIGN_BOTTOM_RIGHT, 0, -4);
 

@@ -355,7 +355,7 @@ static void addButtons(lv_obj_t* parent, JsonArrayConst buttons, bool column = f
     } else {
       lv_obj_set_style_bg_color(btn, lv_color_hex(0x37474F), 0);
     }
-    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_20, txt);
+    lv_obj_t* l = label(btn, b["label"] | "", &font_pt_16, txt);
     lv_obj_center(l);
     lv_obj_add_event_cb(btn, btnClicked, LV_EVENT_CLICKED, (void*)(intptr_t)i);
     i++;

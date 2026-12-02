@@ -21,7 +21,9 @@
 // Fontes: so as geradas com acentos PT-BR (tools/gen_lvgl_font.py)
 #define LV_FONT_MONTSERRAT_14 0
 #define LV_FONT_CUSTOM_DECLARE \
+  LV_FONT_DECLARE(font_pt_12)  \
   LV_FONT_DECLARE(font_pt_14)  \
+  LV_FONT_DECLARE(font_pt_16)  \
   LV_FONT_DECLARE(font_pt_20)  \
   LV_FONT_DECLARE(font_pt_48)
 #define LV_FONT_DEFAULT &font_pt_14

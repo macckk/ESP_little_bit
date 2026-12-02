@@ -39,11 +39,11 @@ static void text(lv_layer_t* layer, const char* t, int x, int y, uint32_t color,
   lv_draw_label_dsc_t d;
   lv_draw_label_dsc_init(&d);
   d.text = t;
-  d.font = &font_pt_14;
+  d.font = &font_pt_12;
   d.color = lv_color_hex(color);
   d.align = align;
   int x1 = align == LV_TEXT_ALIGN_CENTER ? x - w / 2 : align == LV_TEXT_ALIGN_RIGHT ? x - w : x;
-  lv_area_t a = {(int32_t)x1, (int32_t)y, (int32_t)(x1 + w - 1), (int32_t)(y + 16)};
+  lv_area_t a = {(int32_t)x1, (int32_t)y, (int32_t)(x1 + w - 1), (int32_t)(y + 18)};
   lv_draw_label(layer, &d, &a);
 }
 
@@ -100,7 +100,7 @@ static void drawRadar(lv_event_t* e) {
 
   // cidade no centro
   dot(layer, cx, cy, 3, 0xFFFFFF);
-  text(layer, centerName, cx, cy + 4, 0x9E9E9E, LV_TEXT_ALIGN_CENTER, 110);
+  text(layer, centerName, cx, cy + 4, 0x9E9E9E, LV_TEXT_ALIGN_CENTER, 2 * R - 20);
 
   // avioes: do mais longe para o mais perto (o mais perto fica por cima)
   for (int i = nPlanes - 1; i >= 0; i--) {
@@ -122,13 +122,13 @@ static void drawRadar(lv_event_t* e) {
   // nomes, do mais perto para o mais longe; pula o que encostaria num nome ja escrito (ou na cidade)
   lv_area_t used[MAX_PLANES + 1];
   int nUsed = 0;
-  int cw = lv_text_get_width(centerName, strlen(centerName), &font_pt_14, 0);
+  int cw = lv_text_get_width(centerName, strlen(centerName), &font_pt_12, 0);
   used[nUsed++] = {(int32_t)(cx - cw / 2), (int32_t)(cy + 4), (int32_t)(cx + cw / 2), (int32_t)(cy + 20)};
   for (int i = 0; i < nPlanes; i++) {
     const Plane& p = planes[i];
     if (!p.label[0]) continue;
     int x = cx + R * p.x / 1000, y = cy + R * p.y / 1000;
-    int w = lv_text_get_width(p.label, strlen(p.label), &font_pt_14, 0);
+    int w = lv_text_get_width(p.label, strlen(p.label), &font_pt_12, 0);
     bool left = x > cx + R / 3;  // perto da borda direita: nome a esquerda do ponto
     lv_area_t box = {(int32_t)(left ? x - 6 - w : x + 6), (int32_t)(y + 2), (int32_t)(left ? x - 6 : x + 6 + w),
                      (int32_t)(y + 18)};
@@ -200,7 +200,7 @@ lv_obj_t* radar_build(JsonObjectConst d, lv_obj_t* parent, int areaH) {
     lv_label_set_text(l, t ? t : "");
     lv_obj_set_width(l, LV_PCT(100));
     lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
-    lv_obj_set_style_text_font(l, n == 1 ? &font_pt_20 : &font_pt_14, 0);
+    lv_obj_set_style_text_font(l, n == 1 ? &font_pt_16 : &font_pt_12, 0);
     lv_obj_set_style_text_color(l, lv_color_hex(n == 2 ? 0x9E9E9E : 0xFFFFFF), 0);
   }
   return col;

@@ -460,7 +460,7 @@ cd backend; .\.venv\Scripts\python -m unittest discover -s tests
 ### Partições (`partitions_cyd.csv`)
 
 2 apps de **1,75 MB** (OTA) + **LittleFS de 384 KB** (pets e último estado) + NVS em 0x9000 (calibração preservada).
-O app usa ~1,65 MB (90%). Antes era `min_spiffs.csv` (apps de 1,9 MB, LittleFS de 128 KB, pequeno demais para 8 pets).
+O app usa ~1,68 MB (91%). Antes era `min_spiffs.csv` (apps de 1,9 MB, LittleFS de 128 KB, pequeno demais para 8 pets).
 Trocar a partição exige gravar por USB e reformata o LittleFS (os pets são baixados de novo).
 
 ### NVS
@@ -542,8 +542,8 @@ linhas de uso (não fica congelado no último humor).
 
 ## Fontes PT-BR
 
-`src/app/fonts/font_pt_{14,20,48}.c`: Montserrat Medium, ASCII + Latin-1 (á, ç, ã, õ, º…), pontuação tipográfica
-(– — ' ' " " • … € ≈) e ícones (Wi-Fi, alerta, ok…) nas de 14/20. Geradas com `tools/gen_lvgl_font.py` (Pillow, sem Node):
+`src/app/fonts/font_pt_{12,14,16,20,48}.c`: Montserrat Medium, ASCII + Latin-1 (á, ç, ã, õ, º…), pontuação tipográfica
+(– — ' ' " " • … € ≈) e ícones (Wi-Fi, alerta, ok…) nas de 12 a 20. Os apps Pet, Claude e Bit Radar usam 12/16 (texto e botões); barra de status e menus, 14/20. Geradas com `tools/gen_lvgl_font.py` (Pillow, sem Node):
 
 ```powershell
 python tools/gen_lvgl_font.py --name font_pt_20 --size 20 --font .pio/libdeps/cyd2usb/lvgl/scripts/built_in_font/Montserrat-Medium.ttf 0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2018,0x2019,0x201C,0x201D,0x2022,0x2026,0x20AC,0x2248 --font ".pio/libdeps/cyd2usb/lvgl/scripts/built_in_font/FontAwesome5-Solid+Brands+Regular.woff" 0xF00C,0xF00D,0xF011,0xF013,0xF019,0xF021,0xF071,0xF093,0xF0F3,0xF1EB -o src/app/fonts/font_pt_20.c

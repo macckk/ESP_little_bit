@@ -235,15 +235,15 @@ void agents_build(JsonObjectConst d, lv_obj_t* parent, int areaH) {
     lv_obj_add_event_cb(o, cardDraw, LV_EVENT_DRAW_MAIN_END, (void*)(intptr_t)nCards);
     cardObjs[nCards] = o;
 
-    lv_obj_t* n = text(o, cj["n"] | "", &font_pt_14, C_DIM);
+    lv_obj_t* n = text(o, cj["n"] | "", &font_pt_12, C_DIM);
     lv_obj_align(n, LV_ALIGN_TOP_RIGHT, -5, 2);
-    lv_obj_t* name = text(o, cj["name"] | "", &font_pt_14, C_TXT);
+    lv_obj_t* name = text(o, cj["name"] | "", &font_pt_12, C_TXT);
     lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
     lv_obj_set_size(name, CARD_W - 8, 18);  // altura de uma linha: nome longo vira "…" em vez de quebrar
     lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(name, LV_ALIGN_TOP_MID, 0, 38);
     uint32_t subColor = c.st == CS_ATTN ? 0xFFB300 : c.st == CS_WORK ? 0x4FC3F7 : C_DIM;
-    lv_obj_t* sub = text(o, cj["sub"] | "", &font_pt_14, subColor);
+    lv_obj_t* sub = text(o, cj["sub"] | "", &font_pt_12, subColor);
     lv_label_set_long_mode(sub, LV_LABEL_LONG_DOT);
     lv_obj_set_size(sub, CARD_W - 4, 18);
     lv_obj_set_style_text_align(sub, LV_TEXT_ALIGN_CENTER, 0);
@@ -280,10 +280,10 @@ void bars_build(JsonObjectConst d, lv_obj_t* parent, int areaH) {
     lv_obj_set_style_border_width(box, 1, 0);
     lv_obj_set_style_pad_hor(box, 10, 0);
 
-    lv_obj_align(text(box, b["label"] | "", &font_pt_14, C_TXT), LV_ALIGN_TOP_LEFT, 0, 5);
+    lv_obj_align(text(box, b["label"] | "", &font_pt_12, C_TXT), LV_ALIGN_TOP_LEFT, 0, 5);
     char pct[8];
     snprintf(pct, sizeof pct, "%d%%", (int)(b["pct"] | 0));
-    lv_obj_align(text(box, pct, &font_pt_20, color), LV_ALIGN_TOP_RIGHT, 0, 1);
+    lv_obj_align(text(box, pct, &font_pt_16, color), LV_ALIGN_TOP_RIGHT, 0, 1);
 
     lv_obj_t* bar = lv_bar_create(box);
     lv_obj_set_size(bar, 150, 6);
@@ -293,12 +293,12 @@ void bars_build(JsonObjectConst d, lv_obj_t* parent, int areaH) {
     lv_obj_set_style_bg_color(bar, lv_color_hex(0x37474F), LV_PART_MAIN);
     lv_obj_set_style_bg_color(bar, lv_color_hex(color), LV_PART_INDICATOR);
 
-    lv_obj_align(text(box, b["left"] | "", &font_pt_14, C_TXT), LV_ALIGN_BOTTOM_LEFT, 0, -4);
-    lv_obj_align(text(box, b["right"] | "", &font_pt_14, C_DIM), LV_ALIGN_BOTTOM_RIGHT, 0, -4);
+    lv_obj_align(text(box, b["left"] | "", &font_pt_12, C_TXT), LV_ALIGN_BOTTOM_LEFT, 0, -4);
+    lv_obj_align(text(box, b["right"] | "", &font_pt_12, C_DIM), LV_ALIGN_BOTTOM_RIGHT, 0, -4);
   }
 
   for (JsonObjectConst l : d["lines"].as<JsonArrayConst>()) {
-    lv_obj_t* t = text(col, l["text"] | "", &font_pt_14, hexColor(l["color"], 0xE0E0E0));
+    lv_obj_t* t = text(col, l["text"] | "", &font_pt_12, hexColor(l["color"], 0xE0E0E0));
     lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(t, LV_PCT(100));
   }
